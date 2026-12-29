@@ -131,7 +131,7 @@ footer{background:var(--deep);color:#d9dfc4;font-size:15px}footer a{color:#fff}f
 <label class="full" for="who">Submitted by<select id="who"><option>Parent<option>Student</select></label>
 <button class="go full" id="send" type="button">Submit enquiry</button><p class="full fine2">By submitting, you agree to calls or WhatsApp from the academy. Under 18? Use a parent&#39;s number.</p><p id="msg" class="full" role="status"></p>
 </form></div></section></main>
-<footer class="un"><div class="w"><p>Standards: Joint Order Manual of Medical Standards for Entry into Armed Forces, 1st Edition (JO/05/2025). Tattoo rule: <a href="https://www.upsc.gov.in/uploads/2026/05/National-Defence-Academy-and-Naval-Academy-Examination-I-2026-Notice-E.pdf" target="_blank" rel="noopener">UPSC NDA (I) 2026 notice</a>.</p><p>Aligarh Defence Academy is a private academy. It is not affiliated with UPSC, NTA, the Armed Forces, or any school named here.</p></div></footer>
+<footer class="un"><div class="w"><p>Standards: Joint Order Manual of Medical Standards for Entry into Armed Forces, 1st Edition (JO/05/2025). Tattoo rule: <a href="https://www.upsc.gov.in/uploads/2026/05/National-Defence-Academy-and-Naval-Academy-Examination-I-2026-Notice-E.pdf" target="_blank" rel="noopener">UPSC NDA (I) 2026 notice</a>.</p><p>Aligarh Defence Academy is a private academy. It is not affiliated with UPSC, NTA, the Armed Forces, or any school named here.</p><p>We count visits and the parts people open, without names, numbers or measurements.</p></div></footer>
 <script>{
 const $=i=>document.getElementById(i),num=i=>$(i).value.trim()===''||!isFinite($(i).value)?null:+$(i).value;
 const A=s=>s.split(' ').map(Number);
@@ -168,17 +168,30 @@ const phone=()=>{const s=$('ph').value.trim(),n=s.replace(/\D/g,''),d=s[0]==='+'
 const open=()=>{document.body.classList.remove('locked');$('ef').prepend($('ph').closest('label'));draw()};
 try{if(localStorage.getItem('ada-open')==='1')open()}catch(e){}
 $('chk').addEventListener('input',draw);$('chk').addEventListener('submit',e=>e.preventDefault());$('ef').addEventListener('submit',e=>e.preventDefault());
+const API='https://script.google.com/macros/s/AKfycby1fIqlh8kLu7w8lfIeKzzMkXx-2jx6Qi0o52lfl7oTCGAR-EiM326F0Xpp44LugSa1/exec';
 const save=(full,ok,bad)=>{const d={phone:phone(),consent:true,full,src,name:full?$('nm').value.trim():'',cls:full?$('cl').value:'',exam:full?$('ex').value:'',who:full?$('who').value:''};
- fetch('https://script.google.com/macros/s/AKfycby1fIqlh8kLu7w8lfIeKzzMkXx-2jx6Qi0o52lfl7oTCGAR-EiM326F0Xpp44LugSa1/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(q=>q.json()).then(x=>x&&x.ok?ok():bad()).catch(bad)};
+ fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(q=>q.json()).then(x=>x&&x.ok?ok():bad()).catch(bad)};
 const say=t=>{$('msg').textContent=t},jump=i=>$(i).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 const src=(new URLSearchParams(location.search).get('src')||'').slice(0,20);
 $('share').href='https://wa.me/?text='+encodeURIComponent('Maine ADA ke NDA medical checker par apna medical check kiya, tum bhi karo.\n'+location.origin+location.pathname+'?src=wa');
+// Visitor counts: totals only, sent without the phone number or any measurement.
+const Q=new Set(),SEEN=new Set();let count=true;
+try{if(new URLSearchParams(location.search).get('me')==='1')localStorage.setItem('ada-me','1');count=localStorage.getItem('ada-me')!=='1'}catch(e){}
+const mark=k=>{if(count&&!SEEN.has(k)){SEEN.add(k);Q.add(k)}};
+const flush=()=>{if(!Q.size)return;const k=[...Q];Q.clear();fetch(API,{method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'hit',k,src})}).catch(()=>{})};
+mark('visit');try{const day=new Date().toDateString(),was=localStorage.getItem('ada-day');if(was!==day){mark('person');if(!was&&localStorage.getItem('ada-open')!=='1')mark('fresh');localStorage.setItem('ada-day',day)}}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});addEventListener('pagehide',flush);setTimeout(flush,45000);
+{const wait={},io=new IntersectionObserver(es=>es.forEach(e=>{const i=e.target.id;clearTimeout(wait[i]);if(e.isIntersecting)wait[i]=setTimeout(()=>mark(i),2000)}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('main section.un').forEach(x=>io.observe(x));
+document.querySelectorAll('main details').forEach((x,i)=>x.addEventListener('toggle',()=>{if(x.open)mark('d'+i)}));
+$('share').addEventListener('click',()=>mark('share'));document.querySelector('#problems a.go').addEventListener('click',()=>mark('photo'));document.querySelector('.call').addEventListener('click',()=>mark('call'));
+$('chk').addEventListener('input',()=>{if(num('ht')&&num('wt'))mark('result')})}
 let saved='';const go=()=>{const n=phone();if(!n){$('gm').textContent='Please enter a valid 10-digit mobile number.';return}
  $('gm').textContent='';if(saved!==n){saved=n;save(false,()=>{},()=>{saved=''})}
- $('ph').blur();open();try{localStorage.setItem('ada-open','1')}catch(q){}const h=location.hash.slice(1);if(['problems','exams','schools','enq'].includes(h))jump(h);else scrollTo(0,0)};
+ $('ph').blur();mark('num');open();try{localStorage.setItem('ada-open','1')}catch(q){}const h=location.hash.slice(1);if(['problems','exams','schools','enq'].includes(h))jump(h);else scrollTo(0,0)};
 $('go').addEventListener('click',go);$('ph').addEventListener('keydown',e=>{if(e.key==='Enter'&&document.body.classList.contains('locked'))go()});
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.ex)$('ex').value=a.dataset.ex;jump(a.getAttribute('href').slice(1))}));
 $('send').addEventListener('click',()=>{const m=!phone()?'Please enter a valid 10-digit mobile number.':!$('nm').value.trim()?'Please enter the student\u2019s name.':!$('cl').value?'Please select a class.':'';say(m||'Sending\u2026');if(m)return;$('send').disabled=true;
- save(true,()=>{$('send').disabled=false;say('Thank you. Our team will contact you shortly.')},()=>{$('send').disabled=false;say('We could not send your enquiry. Please try again or call 82799 31460.')})});
+ save(true,()=>{$('send').disabled=false;mark('sent');say('Thank you. Our team will contact you shortly.')},()=>{$('send').disabled=false;say('We could not send your enquiry. Please try again or call 82799 31460.')})});
 draw();
 }</script></body></html>
